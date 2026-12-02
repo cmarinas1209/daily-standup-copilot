@@ -65,7 +65,7 @@ def load_settings(**overrides) -> Settings:
         groq_api_key=key,
         groq_model=os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile").strip(),
         gemini_api_key=gemini_key,
-        gemini_model=os.getenv("GEMINI_MODEL", "gemini-flash-latest").strip(),
+        gemini_model=os.getenv("GEMINI_MODEL", "gemini-flash-lite-latest").strip(),
         llm_mode=mode,
         me=os.getenv("COPILOT_USER", "alex").strip(),
         now=now,
