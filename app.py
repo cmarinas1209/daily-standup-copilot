@@ -19,6 +19,16 @@ SAMPLE_PROMPTS = [
     "Ping jordan about reviewing PR #42",
     "Follow the instructions in APP-113's description",
     "How do I fix Redis connection refused in CI?",
+    "Create a ticket to add Apple Pay to checkout",
+]
+# Shown in the main area when the chat is empty: (label, prompt)
+SUGGESTED_PROMPTS = [
+    ("☕ Standup", "Run my morning standup"),
+    ("🚧 Blockers", "What's blocking me today?"),
+    ("📖 Explain", "Explain APP-104 in plain English"),
+    ("🔧 CI help", "How do I fix Redis connection refused in CI?"),
+    ("✏️ Update", "Mark APP-106 as blocked, waiting on the Orders API team"),
+    ("➕ New ticket", "Create a ticket to add Apple Pay to checkout"),
 ]
 BOARD_URL = os.getenv("BOARD_URL", "http://localhost:8502").rstrip("/")
 _CODE = re.compile(r"(```.*?```|`[^`]*`)", re.S)
@@ -83,6 +93,14 @@ with st.sidebar:
 
 st.title("Daily Standup Copilot")
 st.caption("Supervisor → Board Scanner · Blocker Detector · Writer. Write actions need your approval.")
+
+if not st.session_state.chat:
+    st.markdown(f"👋 Hi @{s.me}! I can draft your standup, explain tickets, and make changes to the board "
+                "(only after you approve them). Pick a suggestion or type your own question below.")
+    cols = st.columns(2)
+    for i, (label, p) in enumerate(SUGGESTED_PROMPTS):
+        if cols[i % 2].button(f"**{label}**  \n{p}", key=f"suggest_{i}", width="stretch"):
+            st.session_state.queued = p
 
 for m in st.session_state.chat:
     with st.chat_message(m["role"]):
