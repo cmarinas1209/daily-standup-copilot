@@ -32,6 +32,20 @@ class LoopResult:
     stopped: str = "done"
 
 
+def _echo_tool_call(tc) -> dict:
+    """Assistant tool call to send back to the model on the next round.
+
+    Gemini 3 attaches a "thought signature" (extra_content) to each tool call and rejects the follow-up
+    request with HTTP 400 unless it is echoed back unchanged.
+    """
+    call = {"id": tc.id, "type": "function",
+            "function": {"name": tc.function.name, "arguments": tc.function.arguments or "{}"}}
+    extra = getattr(tc, "model_extra", None) or {}
+    if extra.get("extra_content"):
+        call["extra_content"] = extra["extra_content"]
+    return call
+
+
 def run_tool_loop(*, llm, registry, trace, agent: str, system: str, user: str, allowed: list[str],
                   budget: TurnBudget, max_rounds: int = 6) -> LoopResult:
     messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
@@ -45,10 +59,7 @@ def run_tool_loop(*, llm, registry, trace, agent: str, system: str, user: str, a
         if not tool_calls:
             return LoopResult(msg.content or "", calls, "done")
         messages.append({"role": "assistant", "content": msg.content or "",
-                         "tool_calls": [{"id": tc.id, "type": "function",
-                                         "function": {"name": tc.function.name,
-                                                      "arguments": tc.function.arguments or "{}"}}
-                                        for tc in tool_calls]})
+                         "tool_calls": [_echo_tool_call(tc) for tc in tool_calls]})
         for tc in tool_calls:
             if budget.take():
                 obj, content = registry.call(tc.function.name, tc.function.arguments, allowed, agent)

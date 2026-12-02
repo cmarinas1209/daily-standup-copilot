@@ -48,7 +48,7 @@ def main() -> None:
     args = parser.parse_args()
 
     sup = Supervisor(console_logs=not args.quiet)
-    mode = f"Groq {sup.settings.groq_model}" if sup.llm.enabled else "offline (no GROQ_API_KEY)"
+    mode = sup.settings.llm_label if sup.llm.enabled else "offline (no GEMINI_API_KEY / GROQ_API_KEY)"
     print(f"Standup Copilot · @{sup.settings.me} · {sup.settings.now:%a %Y-%m-%d} · {mode}")
     if sup.store.activity_warning:
         print("⚠ " + sup.store.activity_warning)

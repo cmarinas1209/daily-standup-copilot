@@ -36,7 +36,7 @@ def main():
     tmp = Path(tempfile.mkdtemp())
     shutil.copytree(ROOT / "data", tmp / "data", ignore=shutil.ignore_patterns("runtime"))
     sup = Supervisor(load_settings(data_dir=tmp / "data"), console_logs=False)
-    print(f"LLM mode: {sup.settings.llm_mode} ({sup.settings.groq_model if sup.llm.enabled else 'no key'})")
+    print(f"LLM mode: {sup.settings.llm_mode} ({sup.settings.llm_model if sup.llm.enabled else 'no key'})")
 
     show("(a) Morning standup", sup, "Run my morning standup")
 

@@ -13,6 +13,8 @@ from typing import Any
 
 SECRET_PATTERNS: list[tuple[str, re.Pattern]] = [
     ("groq_key", re.compile(r"\bgsk_[A-Za-z0-9]{20,}\b")),
+    ("google_api_key", re.compile(r"\bAIza[0-9A-Za-z_\-]{30,}\b")),
+    ("google_auth_key", re.compile(r"\bAQ\.[A-Za-z0-9_\-]{30,}")),
     ("openai_style_key", re.compile(r"\bsk-[A-Za-z0-9_\-]{20,}\b")),
     ("provider_key", re.compile(r"\b(?:sk|pk|rk)_(?:live|test|demo)_[A-Za-z0-9]{16,}\b")),
     ("github_token", re.compile(r"\b(?:gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,})\b")),

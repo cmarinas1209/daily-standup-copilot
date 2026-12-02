@@ -61,12 +61,12 @@ with st.sidebar:
     st.header("☕ Standup Copilot")
     st.markdown(
         f"**User:** @{s.me}  \n**Today:** {s.now:%a %b %d, %Y %H:%M}  \n"
-        f"**LLM:** {'Groq · ' + s.groq_model if sup.llm.enabled else 'offline (deterministic fallbacks)'}  \n"
+        f"**LLM:** {s.llm_label if sup.llm.enabled else 'offline (deterministic fallbacks)'}  \n"
         f"**Dev activity:** {sup.store.activity_source}  \n**Project:** {sup.store.project}")
     if sup.store.activity_warning:
         st.warning(sup.store.activity_warning)
     if not sup.llm.enabled:
-        st.info("No GROQ_API_KEY found. Running offline. Add it to .env for LLM mode.")
+        st.info("No GEMINI_API_KEY or GROQ_API_KEY found. Running offline. Add one to .env for LLM mode.")
     st.link_button("🗂 Open ticket board ↗", BOARD_URL, width="stretch")
     if st.button("▶ Run morning standup", type="primary", width="stretch"):
         st.session_state.queued = "Run my morning standup"

@@ -116,7 +116,7 @@ class Writer:
                                       + wrap_untrusted("standup_context", ctx_json)}],
                                     json_mode=True, temperature=0.3, max_tokens=800)
                 draft = self._parse_draft(msg.content)
-                method = f"llm:{self.settings.groq_model}"
+                method = f"llm:{self.settings.llm_model}"
             except (LLMUnavailable, ValueError, json.JSONDecodeError) as exc:
                 self.trace.add(self.name, "fallback", f"LLM draft unusable ({str(exc)[:120]}); using template writer")
                 draft = self._template_draft(ctx)

@@ -67,6 +67,7 @@ class Supervisor:
         self.settings = settings or load_settings()
         setup_logging(self.settings.log_dir, console=console_logs)
         register_secret(self.settings.groq_api_key)
+        register_secret(self.settings.gemini_api_key)
         register_secret(self.settings.github_token)
         self.store = DataStore(self.settings)
         self.approvals = ApprovalQueue()
@@ -104,7 +105,7 @@ class Supervisor:
         if n:
             trace.add("safeguard", "redacted", f"{n} secret(s) scrubbed from the user's own message")
         trace.add(self.name, "turn_start",
-                  f"mode={self.settings.llm_mode} model={self.settings.groq_model if self.llm.enabled else '-'} "
+                  f"mode={self.settings.llm_mode} model={self.settings.llm_model} "
                   f"budget={budget.max} tool calls")
 
         route, reason, method = self.route(message, trace)
