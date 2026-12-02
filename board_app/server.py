@@ -28,7 +28,7 @@ sys.path.insert(0, str(ROOT))
 from copilot.config import load_settings  # noqa: E402
 from copilot.data_store import DataStore  # noqa: E402
 from copilot.tools.read_tools import pr_row  # noqa: E402
-from copilot.tools.write_tools import STATUSES  # noqa: E402
+from copilot.tools.write_tools import PRIORITIES, STATUSES, TICKET_TYPES  # noqa: E402
 from copilot.utils import parse_dt  # noqa: E402
 
 STATIC = Path(__file__).resolve().parent / "static"
@@ -124,6 +124,27 @@ class Handler(BaseHTTPRequestHandler):
                 store.append_audit({"at": now, "by": settings.me, "source": "board", "tool": "reset",
                                     "ticket": None, "result": "Board reset to seed data."})
                 return self._json(200, self._payload())
+
+            if path == "/api/tickets":
+                title = str(body.get("title", "")).strip()
+                description = str(body.get("description", "")).strip()
+                priority = body.get("priority") or "medium"
+                assignee = body.get("assignee") or settings.me
+                ttype = body.get("type") or "story"
+                if not 3 <= len(title) <= 150:
+                    return self._json(400, {"error": "title must be 3-150 characters"})
+                if len(description) > 2000:
+                    return self._json(400, {"error": "description must be at most 2000 characters"})
+                if priority not in PRIORITIES:
+                    return self._json(400, {"error": f"priority must be one of {PRIORITIES}"})
+                if ttype not in TICKET_TYPES:
+                    return self._json(400, {"error": f"type must be one of {TICKET_TYPES}"})
+                if assignee not in store.team:
+                    return self._json(400, {"error": f"unknown assignee '{assignee}'"})
+                t = store.create_ticket(title, description, priority, assignee, ["bug"] if ttype == "bug" else [])
+                store.append_audit({"at": now, "by": settings.me, "source": "board", "tool": "create_ticket",
+                                    "ticket": t["id"], "result": f"Created {t['id']}: {title}."})
+                return self._json(200, {**self._payload(), "created": t["id"]})
 
             m = ROUTE.match(path)
             if not m:

@@ -33,6 +33,8 @@ WRITE_INTENT = re.compile(r"""(?ix)
   | (?<!an\s)(?<!the\s)\b(?:mark|move|set|change|update|close|reopen|resolve)\b[^.?!]{0,40}
         \b(?:status|as|to|tickets?|[a-z]+-\d+)\b
   | \b(?:ping|notify|nudge|remind|message|dm)\s+@?[a-z]+
+  | \b(?:create|file|raise)\s+(?:[\w-]+\s+){0,3}?(?:ticket|issue|bug|task|story)\b
+  | \b(?:open|add|make|log)\s+(?:a|an|another)\s+(?:[\w-]+\s+){0,2}?(?:ticket|issue|bug|task|story)\b
 """)
 STANDUP_INTENT = re.compile(r"(?i)\b(stand-?\s?up|morning|daily|blocking me|blockers?|what did i do|plan for today)\b")
 

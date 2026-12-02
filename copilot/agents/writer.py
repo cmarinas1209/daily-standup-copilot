@@ -23,6 +23,10 @@ ACTION_READ_TOOLS = ["get_ticket_details", "get_my_tickets", "get_pr_status", "g
 STATUS_WORDS = {"todo": "todo", "to do": "todo", "in progress": "in_progress", "in_progress": "in_progress",
                 "in review": "in_review", "in_review": "in_review", "blocked": "blocked",
                 "done": "done", "closed": "done", "complete": "done"}
+CREATE_RE = re.compile(r"\b(?:create|file|raise|open|add|make|log)\s+(?:(?:a|an|another)\s+)?(?:new\s+)?"
+                       r"(?P<pre>(?:[\w-]+\s+){0,2}?)(?P<kind>ticket|issue|bug|task|story)\b(?P<rest>.*)", re.I | re.S)
+PRIORITY_RE = re.compile(r"[,;]?\s*\b(?:(high|medium|low)[\s-]?priority|priority\s*[:=]?\s*(high|medium|low))\b", re.I)
+ASSIGN_RE = re.compile(r"[,;]?\s*(?:\band\s+)?(?:\bassign(?:ed)?\s+(?:it\s+)?to\s+@?(\w+)|\bfor\s+@(\w+))", re.I)
 
 
 class Writer:
@@ -242,8 +246,35 @@ class Writer:
                 self.trace.add(self.name, "fallback", f"LLM unavailable ({exc}); using the rule-based action parser")
         return self._offline_action(message, allowed)
 
+    def _offline_create(self, message: str) -> dict | None:
+        """'create a high priority bug for the checkout timeout, assign to sam' -> create_ticket args."""
+        m = CREATE_RE.search(message)
+        if not m:
+            return None
+        args: dict = {}
+        if m.group("kind").lower() == "bug" or re.search(r"\bbug\b", m.group("pre"), re.I):
+            args["type"] = "bug"
+        p = PRIORITY_RE.search(message)
+        if p:
+            args["priority"] = (p.group(1) or p.group(2)).lower()
+        a = ASSIGN_RE.search(message)
+        if a:
+            args["assignee"] = a.group(1) or a.group(2)
+        title = ASSIGN_RE.sub("", PRIORITY_RE.sub("", m.group("rest")))
+        title = re.sub(r"^[\s,.:;\-–—]*(?:(?:for|to|about|called|titled|named|saying)\b)?[\s:\-–—]*", "", title, flags=re.I)
+        title = re.sub(r"\s+", " ", title).strip().strip("\"'“”").rstrip(" ,.;:!")
+        if title:
+            args["title"] = (title[0].upper() + title[1:])[:150]
+        return args
+
     def _offline_action(self, message: str, allowed: list[str]) -> str:
         results = []
+        create = self._offline_create(message)
+        if create is not None:
+            if "title" not in create:
+                return "What should the new ticket be called? Try e.g. *create a ticket to add Apple Pay to checkout*."
+            results.append(self.registry.call("create_ticket", create, allowed, self.name)[0])
+            return self._format_results(results)
         m = re.search(r"\b(?:mark|move|set|change|update)\s+([A-Za-z]+-\d+)\b.*?\b(?:as|to)\s+"
                       r"(to ?do|in[ _]progress|in[ _]review|blocked|done|closed|complete)\b(.*)", message, re.I | re.S)
         if m:
@@ -267,7 +298,12 @@ class Writer:
 
         if not results:
             return ("I couldn't tell which change you want. Try e.g. *mark APP-106 as blocked*, "
-                    "*comment on APP-104: CI fix incoming*, or *ping jordan about PR #42*.")
+                    "*comment on APP-104: CI fix incoming*, *ping jordan about PR #42*, "
+                    "or *create a ticket to add Apple Pay to checkout*.")
+        return self._format_results(results)
+
+    @staticmethod
+    def _format_results(results: list[dict]) -> str:
         lines = []
         for r in results:
             if r.get("status") == "PENDING_APPROVAL":

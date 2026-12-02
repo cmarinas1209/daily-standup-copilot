@@ -5,6 +5,14 @@ from __future__ import annotations
 from datetime import datetime
 
 STATUSES = ["todo", "in_progress", "in_review", "blocked", "done"]
+PRIORITIES = ["high", "medium", "low"]
+TICKET_TYPES = ["story", "bug"]
+
+
+def _new_ticket_fields(settings, args: dict) -> dict:
+    return {"title": args["title"], "description": args.get("description", ""),
+            "priority": args.get("priority", "medium"), "assignee": args.get("assignee", settings.me),
+            "labels": ["bug"] if args.get("type") == "bug" else []}
 
 
 def preview(store, settings, tool: str, args: dict) -> str:
@@ -19,6 +27,12 @@ def preview(store, settings, tool: str, args: dict) -> str:
     if tool == "ping_teammate":
         about = f' about {args["ticket_id"]}' if args.get("ticket_id") else ""
         return f'Direct message to @{args["teammate"]}{about} from @{me}:\n"{args["message"]}"'
+    if tool == "create_ticket":
+        f = _new_ticket_fields(settings, args)
+        kind = "bug" if f["labels"] else "story"
+        desc = f'\nDescription: {f["description"]}' if f["description"] else ""
+        return (f'Create a new {kind} ({store.next_ticket_id()}) in To Do:\n"{f["title"]}"\n'
+                f'Assignee: @{f["assignee"]} · Priority: {f["priority"]}{desc}')
     return f"{tool}({args})"
 
 
@@ -34,6 +48,10 @@ def execute(store, settings, tool: str, args: dict) -> str:
         result = f'{args["ticket_id"]} status changed {old} -> {args["status"]}.'
     elif tool == "ping_teammate":
         result = f'Message delivered to @{args["teammate"]} (mock outbox).'
+    elif tool == "create_ticket":
+        t = store.create_ticket(**_new_ticket_fields(settings, args))
+        args = {**args, "ticket_id": t["id"]}
+        result = f'Created {t["id"]}: {t["title"]} (assigned to @{t["assignee"]}).'
     else:
         raise ValueError(f"Unknown write tool {tool}")
     store.append_audit({"at": datetime.now().isoformat(timespec="seconds"), "by": me, "source": "copilot",

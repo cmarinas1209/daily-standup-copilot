@@ -143,6 +143,17 @@
   .btn-primary { background: var(--blue); color: #fff; border: 0; border-radius: 4px; padding: 6px 12px; font-weight: 500; margin-top: 6px; }
   .btn-primary:hover { background: #0055CC; } .btn-primary:disabled { opacity: .5; cursor: default; }
 
+  .create { border: 0; border-radius: 8px; padding: 0; width: min(560px, 94vw); box-shadow: 0 12px 32px rgba(9,30,66,.3); color: var(--text); }
+  .create::backdrop { background: rgba(9,30,66,.36); }
+  .create form { padding: 20px 24px; display: flex; flex-direction: column; gap: 12px; }
+  .create h3 { margin: 0 0 4px; font-size: 18px; }
+  .create label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: var(--sub); }
+  .create input, .create textarea, .create select { font: inherit; color: var(--text); border: 2px solid var(--border); border-radius: 4px; padding: 6px 8px; outline: none; }
+  .create input:focus, .create textarea:focus, .create select:focus { border-color: var(--blue); }
+  .create-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .create-err { color: var(--red); margin: 0; min-height: 1em; font-size: 13px; }
+  .create-actions { display: flex; justify-content: flex-end; gap: 8px; }
+
   .toasts { position: fixed; left: 20px; bottom: 20px; display: flex; flex-direction: column; gap: 8px; z-index: 20; }
   .toast { background: #172B4D; color: #fff; border-radius: 6px; padding: 10px 14px; box-shadow: 0 8px 16px rgba(9,30,66,.25); max-width: 380px; font-size: 13px; animation: in .25s ease; }
   .toast b { color: #B8ACF6; }
@@ -175,6 +186,7 @@
         <div class="avatars" id="avatars"></div>
         <button class="chip" id="mine">Only my issues</button>
         <span class="spacer"></span>
+        <button class="btn-primary" id="createBtn" style="margin-top:0">+ Create</button>
         <button class="chip" id="toggleActivity">Activity</button>
         <button class="chip" id="reset" title="Restore the seed board for a fresh demo">↺ Reset demo data</button>
       </div>
@@ -188,6 +200,23 @@
 <div class="scrim" id="scrim"></div>
 <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="Issue details"></aside>
 <div class="toasts" id="toasts"></div>
+<dialog class="create" id="createDialog" aria-label="Create issue">
+  <form id="createForm" method="dialog">
+    <h3>Create issue</h3>
+    <label>Summary*<input id="cTitle" required minlength="3" maxlength="150" placeholder="What needs to be done?"></label>
+    <label>Description<textarea id="cDesc" maxlength="2000" rows="4"></textarea></label>
+    <div class="create-row">
+      <label>Type<select id="cType"><option value="story">Story</option><option value="bug">Bug</option></select></label>
+      <label>Priority<select id="cPrio"><option value="high">High</option><option value="medium" selected>Medium</option><option value="low">Low</option></select></label>
+      <label>Assignee<select id="cAssignee"></select></label>
+    </div>
+    <p class="create-err" id="cErr"></p>
+    <div class="create-actions">
+      <button type="button" class="chip" id="cCancel">Cancel</button>
+      <button type="submit" class="btn-primary" style="margin-top:0">Create</button>
+    </div>
+  </form>
+</dialog>
 
 <script>
 const COLS = [["todo", "To Do"], ["in_progress", "In Progress"], ["in_review", "In Review"], ["blocked", "Blocked"], ["done", "Done"]];
@@ -435,6 +464,24 @@ $("mine").addEventListener("click", () => { S.filter.mine = !S.filter.mine; rend
 const toggleActivity = () => document.body.classList.toggle("hide-activity");
 $("toggleActivity").addEventListener("click", toggleActivity);
 $("navActivity").addEventListener("click", toggleActivity);
+$("createBtn").addEventListener("click", () => {
+  $("createForm").reset();
+  $("cErr").textContent = "";
+  $("cAssignee").innerHTML = S.data.team.map((m) => `<option value="${esc(m.handle)}" ${m.handle === S.data.me ? "selected" : ""}>${esc(m.name)}</option>`).join("");
+  $("createDialog").showModal();
+  $("cTitle").focus();
+});
+$("cCancel").addEventListener("click", () => $("createDialog").close());
+$("createForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  try {
+    const d = await api("/api/tickets", { title: $("cTitle").value.trim(), description: $("cDesc").value.trim(),
+      type: $("cType").value, priority: $("cPrio").value, assignee: $("cAssignee").value });
+    $("createDialog").close();
+    applyData(d);
+    openTicket(d.created);
+  } catch (err) { $("cErr").textContent = err.message; }
+});
 $("reset").addEventListener("click", () => { if (confirm("Reset the shared board to the seed data? Copilot and board edits are undone.")) mutate("/api/reset", {}); });
 
 (async () => {

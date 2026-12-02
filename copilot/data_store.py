@@ -3,9 +3,10 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from pathlib import Path
 
-from .utils import find_ticket_ids, parse_dt
+from .utils import TICKET_PREFIX, find_ticket_ids, parse_dt
 
 
 def _load_json(path: Path) -> dict:
@@ -140,6 +141,22 @@ class DataStore:
         t["last_updated"] = self.settings.now.isoformat()
         self.save_board()
         return old
+
+    def next_ticket_id(self) -> str:
+        nums = [int(m.group(1)) for tid in self.tickets
+                if (m := re.fullmatch(rf"{re.escape(TICKET_PREFIX)}-(\d+)", tid, re.IGNORECASE))]
+        return f"{TICKET_PREFIX}-{max(nums, default=100) + 1}"
+
+    def create_ticket(self, title: str, description: str = "", priority: str = "medium",
+                      assignee: str | None = None, labels: list[str] | None = None) -> dict:
+        now = self.settings.now.isoformat()
+        ticket = {"id": self.next_ticket_id(), "title": title, "description": description,
+                  "acceptance_criteria": [], "status": "todo", "priority": priority,
+                  "assignee": assignee or self.settings.me, "labels": labels or [], "last_updated": now,
+                  "depends_on": [], "code_areas": [], "comments": []}
+        self.tickets[ticket["id"]] = ticket
+        self.save_board()
+        return ticket
 
     def append_audit(self, entry: dict) -> None:
         self.audit_path.parent.mkdir(parents=True, exist_ok=True)

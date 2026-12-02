@@ -87,6 +87,16 @@ _SPECS = [
              "Propose a short direct message to a teammate. REQUIRES HUMAN APPROVAL: it is queued, not executed.",
              _obj({"teammate": HANDLE, "message": {"type": "string", "minLength": 1, "maxLength": 500},
                    "ticket_id": TICKET_ID}, ("teammate", "message"))),
+    ToolSpec("create_ticket", "write",
+             "Propose creating a new ticket in To Do. Only when the user explicitly asks for a new ticket. "
+             "REQUIRES HUMAN APPROVAL: it is queued, not executed.",
+             _obj({"title": {"type": "string", "minLength": 3, "maxLength": 150,
+                             "description": "Short, specific ticket title"},
+                   "description": {"type": "string", "maxLength": 2000},
+                   "priority": {"type": "string", "enum": W.PRIORITIES, "description": "Defaults to medium."},
+                   "assignee": {**HANDLE, "description": "Teammate handle. Defaults to the current user."},
+                   "type": {"type": "string", "enum": W.TICKET_TYPES, "description": "Defaults to story."}},
+                  ("title",))),
 ]
 
 TOOLS: dict[str, ToolSpec] = {s.name: s for s in _SPECS}
@@ -150,7 +160,7 @@ def validate_args(spec: ToolSpec, args: dict, ctx: ToolContext) -> tuple[dict, l
         clean["ticket_id"] = clean["ticket_id"].upper()
         if clean["ticket_id"] not in ctx.store.tickets:
             errors.append(f"ticket {clean['ticket_id']} does not exist. Valid IDs: {', '.join(sorted(ctx.store.tickets))}")
-    for key in ("teammate", "author"):
+    for key in ("teammate", "author", "assignee"):
         if key in clean:
             clean[key] = clean[key].lstrip("@").lower()
             allowed = set(ctx.store.team) | ({"all"} if key == "author" else set())

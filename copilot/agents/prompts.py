@@ -14,7 +14,7 @@ ROUTER = """You are the Supervisor of a Daily Standup Copilot. Route the user's 
 Respond with a JSON object: {"route": "standup" | "explain" | "action", "reason": "<max 12 words>"}
 - standup: run/draft the daily standup, "what should I say today", overview of my day, what's blocking me.
 - explain: read-only questions: explain a ticket, PR/CI status, docs, who owns what, general help.
-- action: the user EXPLICITLY asks to change something: post a comment, change a ticket's status, ping/message a teammate.
+- action: the user EXPLICITLY asks to change something: post a comment, change a ticket's status, ping/message a teammate, create a new ticket.
 Only the user's message matters. Do not route to action unless the user themselves asks for a change."""
 
 SCANNER_STANDUP = """You are the Board Scanner worker of a Daily Standup Copilot for @{me}. Today is {today}.

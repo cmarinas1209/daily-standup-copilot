@@ -19,10 +19,10 @@ Streamlit chat UI and a CLI.
 3. *What is blocking me, and who can unblock it?*
 
 The copilot can also explain any ticket on request (summary, acceptance criteria, related tickets, likely files),
-and it can *propose* changes (comment, status change, ping a teammate). Changes only run after you approve them.
+and it can *propose* changes (comment, status change, ping a teammate, create a ticket). Changes only run after you approve them.
 
 A companion app, **Ticketboard** ([board_app/](board_app/)), is a mock issue tracker in the style of Jira (Kanban
-board, issue drawer, comments, drag-and-drop). It **shares live state with the copilot**:
+board, issue drawer, comments, drag-and-drop, creating issues). It **shares live state with the copilot**:
 
 ```
  Standup Copilot (Streamlit :8501)                 Ticketboard (:8502)
