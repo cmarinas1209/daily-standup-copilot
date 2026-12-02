@@ -1,0 +1,15 @@
+{
+  "runs": [
+    {"run_id": 9101, "branch": "fix/APP-115-cart-badge", "pr": 40, "status": "passed",
+     "finished_at": "2026-12-08T10:45:00", "failed_jobs": [], "log_excerpt": "212 passed in 41.0s"},
+    {"run_id": 9102, "branch": "feat/APP-103-summary-card", "pr": 42, "status": "passed",
+     "finished_at": "2026-12-06T16:20:00", "failed_jobs": [], "log_excerpt": "lint ok, 64 passed in 12.3s"},
+    {"run_id": 9108, "branch": "feat/APP-101-rate-limit", "pr": 44, "status": "passed",
+     "finished_at": "2026-12-08T16:50:00", "failed_jobs": [], "log_excerpt": "118 passed in 30.8s"},
+    {"run_id": 9104, "branch": "feat/APP-104-redis-cart", "pr": null, "status": "passed",
+     "finished_at": "2026-12-08T13:55:00", "failed_jobs": [], "log_excerpt": "unit only: 47 passed"},
+    {"run_id": 9110, "branch": "feat/APP-104-redis-cart", "pr": 45, "status": "failed",
+     "finished_at": "2026-12-08T18:20:00", "failed_jobs": ["integration-tests"],
+     "log_excerpt": "tests/cart/test_persistence.py::test_cart_survives_logout FAILED\nE   redis.exceptions.ConnectionError: Error 111 connecting to localhost:6379. Connection refused.\n1 failed, 48 passed in 37.2s"}
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "commits": [
+    {"sha": "a1f3c9e2d4", "author": "alex", "date": "2026-12-08T10:12:00", "branch": "fix/APP-115-cart-badge",
+     "message": "APP-115: fix stale cart badge count after item removal",
+     "files": ["web/src/components/CartBadge.tsx", "web/src/hooks/useCart.ts"]},
+    {"sha": "b7d21aa8c1", "author": "alex", "date": "2026-12-08T13:40:00", "branch": "feat/APP-104-redis-cart",
+     "message": "APP-104: add Redis-backed cart store with 30-day TTL",
+     "files": ["services/cart/store/redis_store.py", "services/cart/api.py"]},
+    {"sha": "c03e8f1b77", "author": "alex", "date": "2026-12-08T15:55:00", "branch": "feat/APP-104-redis-cart",
+     "message": "APP-104: wire cart persistence into session middleware + integration test",
+     "files": ["services/cart/middleware.py", "tests/cart/test_persistence.py"]},
+    {"sha": "d4a9b10e3f", "author": "alex", "date": "2026-12-08T17:30:00", "branch": "feat/APP-107-webhook-sig",
+     "message": "APP-107: verify HMAC-SHA256 webhook signatures (WIP)",
+     "files": ["services/payments/webhooks.py", "services/payments/tests/test_webhooks.py"]},
+    {"sha": "e55c2d7a90", "author": "priya", "date": "2026-12-08T16:15:00", "branch": "feat/APP-101-rate-limit",
+     "message": "APP-101: token bucket limiter in auth gateway",
+     "files": ["services/auth/ratelimit.py", "services/auth/gateway.py"]},
+    {"sha": "f9b8e41c02", "author": "sam", "date": "2026-12-08T11:20:00", "branch": "fix/APP-109-flaky",
+     "message": "APP-109: retry wrapper around order-service fixture",
+     "files": ["services/orders/tests/conftest.py"]},
+    {"sha": "0a7c3d2e18", "author": "alex", "date": "2026-12-06T15:50:00", "branch": "feat/APP-103-summary-card",
+     "message": "APP-103: checkout summary card component + tests",
+     "files": ["web/src/checkout/SummaryCard.tsx", "web/src/checkout/SummaryCard.test.tsx", "web/src/checkout/index.ts"]},
+    {"sha": "1b2e4f6a55", "author": "alex", "date": "2026-12-04T16:45:00", "branch": "feat/APP-106-orders-v2",
+     "message": "APP-106: scaffold /v2/orders API client",
+     "files": ["web/src/orders/api.ts"]},
+    {"sha": "2c9d7e3b41", "author": "jordan", "date": "2026-12-02T14:00:00", "branch": "feat/APP-111-flag",
+     "message": "APP-111: add new_checkout feature flag",
+     "files": ["web/src/flags.ts"]}
+  ]
+}

@@ -1,0 +1,59 @@
+{
+  "standups": [
+    {
+      "date": "2026-12-07",
+      "user": "alex",
+      "yesterday": [
+        "Finished the APP-103 summary card component and tests"
+      ],
+      "today": [
+        {
+          "text": "Open a PR for APP-103 and request review",
+          "tickets": [
+            "APP-103"
+          ]
+        },
+        {
+          "text": "Start Redis cart persistence",
+          "tickets": [
+            "APP-104"
+          ]
+        }
+      ],
+      "blockers": [],
+      "method": "seed"
+    },
+    {
+      "date": "2026-12-08",
+      "user": "alex",
+      "yesterday": [
+        "Opened PR #42 for APP-103 (summary card), review requested from Jordan",
+        "Designed the Redis cart store for APP-104"
+      ],
+      "today": [
+        {
+          "text": "Finish APP-104 Redis cart persistence and open a PR",
+          "tickets": [
+            "APP-104"
+          ]
+        },
+        {
+          "text": "Ship the cart badge fix",
+          "tickets": [
+            "APP-115"
+          ]
+        },
+        {
+          "text": "Start webhook signature verification",
+          "tickets": [
+            "APP-107"
+          ]
+        }
+      ],
+      "blockers": [
+        "APP-105 waiting on the APP-101 rate limiter"
+      ],
+      "method": "seed"
+    }
+  ]
+}

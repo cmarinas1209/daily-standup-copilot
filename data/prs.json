@@ -1,0 +1,16 @@
+{
+  "pull_requests": [
+    {"number": 40, "title": "APP-115: Fix stale cart badge count", "author": "alex", "state": "merged",
+     "branch": "fix/APP-115-cart-badge", "created_at": "2026-12-08T10:30:00", "review_requested_at": "2026-12-08T10:31:00",
+     "reviewers": ["jordan"], "approvals": ["jordan"], "merged_at": "2026-12-08T17:00:00"},
+    {"number": 42, "title": "APP-103: Checkout summary card", "author": "alex", "state": "open",
+     "branch": "feat/APP-103-summary-card", "created_at": "2026-12-06T16:00:00", "review_requested_at": "2026-12-07T09:30:00",
+     "reviewers": ["jordan"], "approvals": [], "merged_at": null},
+    {"number": 44, "title": "APP-101: Rate limiting for /login", "author": "priya", "state": "open",
+     "branch": "feat/APP-101-rate-limit", "created_at": "2026-12-08T16:30:00", "review_requested_at": "2026-12-08T16:31:00",
+     "reviewers": ["alex"], "approvals": [], "merged_at": null},
+    {"number": 45, "title": "APP-104: Persist cart in Redis", "author": "alex", "state": "open",
+     "branch": "feat/APP-104-redis-cart", "created_at": "2026-12-08T18:00:00", "review_requested_at": "2026-12-08T18:05:00",
+     "reviewers": ["priya"], "approvals": [], "merged_at": null}
+  ]
+}
