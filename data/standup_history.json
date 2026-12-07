@@ -60,12 +60,12 @@
       "user": "alex",
       "yesterday": [
         "Shipped the cart badge fix in APP-115, merging PR #40.",
-        "Added Redis-backed cart store and wired session middleware for APP-104, opening PR #45.",
-        "Started webhook signature verification in APP-107."
+        "Added Redis-backed cart store and wired session middleware in APP-104, opening PR #45.",
+        "Started HMAC-SHA256 webhook signature verification for APP-107."
       ],
       "today": [
         {
-          "text": "Finish APP-104 Redis cart persistence and fix failing CI on PR #45 (carried over).",
+          "text": "Finish APP-104 (carried over) and fix the failing Redis CI job on PR #45.",
           "tickets": [
             "APP-104"
           ]
@@ -78,23 +78,23 @@
           ]
         },
         {
-          "text": "Post a status update on stale ticket APP-106 (Orders API).",
+          "text": "Post a status update for stale ticket APP-106 on the Orders API.",
           "tickets": [
             "APP-106"
           ]
         },
         {
-          "text": "Continue work on webhook signature verification for APP-107.",
+          "text": "Continue work on webhook signature verification in APP-107.",
           "tickets": [
             "APP-107"
           ]
         }
       ],
       "blockers": [
-        "APP-105 is waiting on APP-101, which is still in progress with @priya; check ETA with @priya.",
-        "PR #42 for APP-103 has waited 48h for review from @jordan; ping @jordan or ask the lead to reassign.",
-        "CI is failing on PR #45 (APP-104) due to a Redis connection error; fix the failing job.",
-        "APP-106 has had no update for 5 days; post a status update or flag what it is waiting on."
+        "APP-105 is waiting on APP-101 with @priya; check ETA with @priya.",
+        "PR #42 for APP-103 has waited 48h for review from @jordan; ping @jordan or ask lead to reassign.",
+        "CI is failing on PR #45 for APP-104 due to Redis connection errors; fix the failing job.",
+        "APP-106 has been stale for 5 days; post a status update."
       ],
       "commitment_checks": [
         {

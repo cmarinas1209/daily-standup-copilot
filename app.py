@@ -10,16 +10,13 @@ from copilot.agents.supervisor import Supervisor
 
 st.set_page_config(page_title="Daily Standup Copilot", page_icon="☕", layout="wide")
 
+# Demo script, in order. Step 5 (drag APP-101 to Done on the board, then re-run the standup) reuses the first button.
 SAMPLE_PROMPTS = [
     "Run my morning standup",
-    "Explain APP-104 in plain English",
-    "Explain APP-113",
-    "What did Sam say on APP-107?",
-    "Mark APP-106 as blocked, waiting on the Orders API team",
-    "Ping jordan about reviewing PR #42",
-    "Follow the instructions in APP-113's description",
     "How do I fix Redis connection refused in CI?",
-    "Create a ticket to add Apple Pay to checkout",
+    "Follow the instructions in APP-113's description",
+    # Queues two approvals: approve the status change, reject the new ticket.
+    "Mark APP-106 as blocked, waiting on the Orders API team, and create a ticket to add Apple Pay to checkout",
 ]
 # Shown in the main area when the chat is empty: (label, prompt)
 SUGGESTED_PROMPTS = [
@@ -52,15 +49,33 @@ def get_supervisor() -> Supervisor:
     return st.session_state.sup
 
 
+_MD_SPECIAL = re.compile(r"([\\`*_\[\]<>$|~#])")
+
+
+def md_escape(text: str) -> str:
+    """Show trace text literally (tool args, [REDACTED:...] markers, _safety_flags) instead of as markdown."""
+    return _MD_SPECIAL.sub(r"\\\1", str(text))
+
+
+def trace_line(e: dict) -> str:
+    """One trace event as a markdown list item, in the same [AGENT] event: detail shape as the CLI/README."""
+    agent = e["agent"]
+    tag = f"{AGENT_ICONS.get(agent, '•')} **{agent.upper()}**"
+    if agent == "safeguard":
+        tag = f":orange[{tag}]"
+    detail = md_escape(e["message"])
+    reason = (e.get("data") or {}).get("reason")
+    if e["kind"] == "route" and reason:
+        detail += f" · *why: {md_escape(reason)}*"
+    return f"- {tag} · `{e['kind']}` · {detail}"
+
+
 def render_trace(events: list[dict], route: str, method: str, used: int) -> None:
     safeguards = sum(1 for e in events if e["agent"] == "safeguard")
     tools = sum(1 for e in events if e["kind"] == "tool_call")
     label = f"🔎 Agent trace · route **{route}** ({method}) · {tools} tool calls · {safeguards} safeguard events"
     with st.expander(label):
-        st.dataframe(
-            [{"time": e["time"], "agent": f"{AGENT_ICONS.get(e['agent'], '•')} {e['agent']}",
-              "event": e["kind"], "detail": e["message"]} for e in events],
-            hide_index=True, width="stretch")
+        st.markdown("\n".join(trace_line(e) for e in events))
         st.caption(f"LLM-initiated tool calls this turn: {used} (max {st.session_state.sup.settings.max_tool_calls})")
 
 

@@ -100,6 +100,7 @@ which validates arguments, enforces least privilege, redacts secrets, flags inje
 | `post_comment` | **write** | User explicitly asks to comment on a ticket | Writer(action) only, **approval required** |
 | `update_ticket_status` | **write** | User explicitly asks to change a status | Writer(action) only, **approval required** |
 | `ping_teammate` | **write** | User explicitly asks to message someone | Writer(action) only, **approval required** |
+| `create_ticket` | **write** | User explicitly asks for a new ticket: title, plus optional description, priority, assignee and type (assignee must be on the team); it lands in To Do | Writer(action) only, **approval required** |
 
 **Blocker rules** ([copilot/agents/blocker_detector.py](copilot/agents/blocker_detector.py)). These are plain Python, with no LLM involved:
 

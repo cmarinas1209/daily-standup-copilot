@@ -1,7 +1,7 @@
 """Runs the four README test cases against a throwaway copy of /data and prints input,
 route, tool calls / safeguard events and an output excerpt for each.
 
-    python scripts/run_test_cases.py            # uses Groq if GROQ_API_KEY is set, else offline
+    python scripts/run_test_cases.py            # LLM_MODE=auto: Gemini if GEMINI_API_KEY is set, else Groq, else offline
     LLM_MODE=offline python scripts/run_test_cases.py
 """
 from __future__ import annotations
