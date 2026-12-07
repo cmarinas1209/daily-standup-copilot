@@ -210,18 +210,29 @@ Gemini is called through Google's OpenAI-compatible endpoint, so no Google SDK i
 runs in **offline mode** (same tools, rules and safeguards; template text instead of LLM text). Never commit `.env`;
 it is listed in `.gitignore`.
 
-**Demo: run both apps, in two terminals:**
+**Demo: run both apps with one command:**
 
 ```bash
-python board_app/server.py
+npm run dev
 ```
 
-```bash
-streamlit run app.py
-```
+This starts the Ticketboard and the copilot with the project's `.venv` (whatever conda/venv is active), prefixes
+each app's log lines, opens both in the browser, and stops both on Ctrl+C. Without Node, run
+`bash scripts/dev.sh`, or start them in two terminals: `.venv/bin/python board_app/server.py` and
+`.venv/bin/streamlit run app.py`.
 
 The Ticketboard runs at <http://localhost:8502> and the copilot at <http://localhost:8501>. The copilot sidebar has an
-"Open ticket board" button. The board needs no extra dependencies (standard library only).
+"Open ticket board" button. The board needs no extra dependencies (standard library only): its React frontend is
+committed pre-built in `board_app/static/`.
+
+**Changing the board's frontend (React):** the source is in `board_app/web/` (Vite + React) and needs Node 18+.
+
+```bash
+cd board_app/web
+npm install
+npm run dev     # http://localhost:5173 with hot reload; proxies /api to the board server, which must be running
+npm run build   # writes board_app/static/; commit it so the demo keeps working without Node
+```
 
 **CLI:**
 
@@ -396,7 +407,9 @@ app.py                     Streamlit UI (chat, approval panel, agent trace, link
 cli.py                     CLI (standup | ask | chat, --trace)
 board_app/
   server.py                Ticketboard: stdlib HTTP server + JSON API over the shared DataStore
-  static/index.html        Kanban board, issue drawer, comments, drag-and-drop, live polling, activity feed
+  web/                     React source (Vite): Kanban board, issue drawer, comments, drag-and-drop, live polling,
+                           activity feed. src/App.jsx holds state and sync; src/components/ holds the UI pieces
+  static/                  committed build of web/ (npm run build), served by server.py
 copilot/
   config.py                .env → Settings (provider selection: Gemini / Groq / offline)
   safeguards.py            redaction, injection detection, <untrusted_data> wrapping
@@ -416,7 +429,7 @@ tests/                     27 offline tests
 
 1. `pytest -q` is green, then run `python scripts/run_test_cases.py` once with the key to check that Gemini answers
    (the header should say `LLM mode: gemini` and the traces `via llm`).
-2. Start both apps (`python board_app/server.py` and `streamlit run app.py`), put them side by side, and click
+2. Start both apps (`npm run dev`), put them side by side, and click
    **↺ Reset demo** before presenting.
 3. Run them in this order: *Run morning standup* (open the trace), *Explain APP-113* (then open APP-113 on the board to
    show the raw injection), *Mark APP-106 as blocked* → Approve (watch the card move on the board), *What did Sam say on

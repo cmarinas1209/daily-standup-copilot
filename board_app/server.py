@@ -8,6 +8,9 @@ Both apps use copilot.data_store.DataStore on the same files:
 So an action you approve in the copilot moves the card here within a few seconds, and a card you
 move here is what the copilot sees on its next turn.
 
+The page is a React app (source in board_app/web/) whose build is committed in board_app/static/, so running
+the board needs no Node. After changing the frontend: cd board_app/web && npm run build.
+
 Standard library only. Binds to 127.0.0.1. POSTs must be application/json (no CORS headers are sent,
 so other origins can't post to it from a browser).
 """
@@ -31,7 +34,10 @@ from copilot.tools.read_tools import pr_row  # noqa: E402
 from copilot.tools.write_tools import PRIORITIES, STATUSES, TICKET_TYPES  # noqa: E402
 from copilot.utils import parse_dt  # noqa: E402
 
-STATIC = Path(__file__).resolve().parent / "static"
+STATIC = Path(__file__).resolve().parent / "static"   # React build output (source in board_app/web/)
+ASSETS = STATIC / "assets"
+ASSET_TYPES = {".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
+               ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2"}
 ROUTE = re.compile(r"^/api/tickets/([A-Za-z]+-\d+)/(status|comments)$")
 
 
@@ -92,6 +98,14 @@ class Handler(BaseHTTPRequestHandler):
         path = self.path.split("?")[0]
         if path in ("/", "/index.html"):
             return self._send(200, (STATIC / "index.html").read_bytes(), "text/html; charset=utf-8")
+        if path.startswith("/assets/"):
+            # Only plain files directly inside static/assets/ with a known type: no "..", no subfolders.
+            name = path[len("/assets/"):]
+            file = ASSETS / name
+            ctype = ASSET_TYPES.get(file.suffix)
+            if "/" in name or "\\" in name or name.startswith(".") or not ctype or not file.is_file():
+                return self._json(404, {"error": "not found"})
+            return self._send(200, file.read_bytes(), ctype)
         if path == "/api/board":
             with self.server.lock:
                 return self._json(200, self._payload())

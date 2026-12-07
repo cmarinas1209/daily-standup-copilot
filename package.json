@@ -1,0 +1,10 @@
+{
+  "name": "daily-standup-copilot",
+  "private": true,
+  "description": "Shortcuts: npm run dev starts the copilot and the board; the Python apps run from .venv.",
+  "scripts": {
+    "dev": "bash scripts/dev.sh",
+    "board:ui": "npm --prefix board_app/web run dev",
+    "build": "npm --prefix board_app/web run build"
+  }
+}

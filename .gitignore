@@ -6,3 +6,4 @@ logs/
 .pytest_cache/
 data/runtime/
 .DS_Store
+node_modules/
