@@ -46,7 +46,10 @@ class DataStore:
         self.prs = _load_json(d / "prs.json").get("pull_requests", [])
         self.ci_runs = _load_json(d / "ci.json").get("runs", [])
         self.doc_chunks = _load_docs(d / "docs")
-        self.history_path = d / "standup_history.json"
+        # Same split for standup history: standup_history.json is the read-only seed (days before the demo);
+        # saved standups go to data/runtime/standup_history.json, so running the app never edits tracked files.
+        self.seed_history_path = d / "standup_history.json"
+        self.history_path = d / "runtime" / "standup_history.json"
         self.audit_path = Path(settings.log_dir) / "actions_audit.jsonl"
         self.activity_source = "mock"
         self.activity_warning = ""
@@ -82,7 +85,9 @@ class DataStore:
         self._loaded_mtime = self._board_mtime()
 
     def reset_board(self) -> None:
+        """Reset the demo: drop the runtime board and saved standups, falling back to the seed files."""
         self.board_path.unlink(missing_ok=True)
+        self.history_path.unlink(missing_ok=True)
         self._load_board()
 
     @property
@@ -165,9 +170,10 @@ class DataStore:
 
     # -- standup history ----------------------------------------------------------------------
     def load_history(self) -> list[dict]:
-        if not self.history_path.exists():
+        path = self.history_path if self.history_path.exists() else self.seed_history_path
+        if not path.exists():
             return []
-        return _load_json(self.history_path).get("standups", [])
+        return _load_json(path).get("standups", [])
 
     def save_standup(self, entry: dict) -> None:
         """Upsert by (date, user) so re-running the demo is idempotent."""
@@ -175,5 +181,8 @@ class DataStore:
                    if not (h.get("date") == entry["date"] and h.get("user") == entry["user"])]
         history.append(entry)
         history.sort(key=lambda h: (h["date"], h.get("user", "")))
-        with open(self.history_path, "w", encoding="utf-8") as f:
+        self.history_path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = self.history_path.with_suffix(".tmp")
+        with open(tmp, "w", encoding="utf-8") as f:
             json.dump({"standups": history}, f, indent=2, ensure_ascii=False)
+        os.replace(tmp, self.history_path)

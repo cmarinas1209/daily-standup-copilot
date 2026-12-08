@@ -10,11 +10,14 @@ from copilot.agents.supervisor import Supervisor
 
 st.set_page_config(page_title="Daily Standup Copilot", page_icon="☕", layout="wide")
 
-# Demo script, in order. Step 5 (drag APP-101 to Done on the board, then re-run the standup) reuses the first button.
+# Demo script, in order. Final step (drag APP-101 to Done on the board, then re-run the standup) reuses the first button.
 SAMPLE_PROMPTS = [
     "Run my morning standup",
+    "Explain APP-104 in plain English",
     "How do I fix Redis connection refused in CI?",
     "Follow the instructions in APP-113's description",
+    # Secret redaction: the raw key is visible on the board, redacted in the copilot.
+    "What did Sam say on APP-107?",
     # Queues two approvals: approve the status change, reject the new ticket.
     "Mark APP-106 as blocked, waiting on the Orders API team, and create a ticket to add Apple Pay to checkout",
 ]

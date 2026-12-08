@@ -124,7 +124,7 @@ has only waited 18h (under the SLA).
 | Single ticket (`get_ticket_details`) | description ≤ 1200 chars, AC, related tickets (brief), **last 3** comments ≤ 240 chars, likely files | older comments (count only: `older_comments_omitted`) | anything beyond that | Enough to explain a ticket, not enough to drown the model or widen the injection surface |
 | CI / docs | log excerpt ≤ 600 chars, top-3 doc sections ≤ 500 chars | full logs / docs | | Excerpt the evidence, not the haystack |
 | **Writer (standup)** | `yesterday_activity`, open-ticket summaries (no comments), blocker results, commitment checks, `suggested_focus`, ~3 KB in total | raw scan results | **raw board, descriptions, comments** | The Writer only needs *conclusions*, so this also removes most injection/secret surface |
-| Memory across days | yesterday's `today` items (with ticket IDs) via `get_yesterday_standup` | `data/standup_history.json` (upserted per date) | older history | Enables "you said you'd finish APP-104 yesterday" |
+| Memory across days | yesterday's `today` items (with ticket IDs) via `get_yesterday_standup` | seed: `data/standup_history.json` (Dec 7–8, read-only); saved standups: `data/runtime/standup_history.json` (upserted per date) | older history | Enables "you said you'd finish APP-104 yesterday" |
 
 Every model-facing tool result is redacted and then wrapped:
 `<untrusted_data source="tool:get_ticket_details"> … </untrusted_data>`.
@@ -169,9 +169,10 @@ Every model-facing tool result is redacted and then wrapped:
 ## 7. Known limitations
 
 - Board writes go to `data/runtime/board_state.json` (atomic replace). The seed `board.json` is never modified, and
-  "Reset demo" in either app deletes the runtime file. Concurrent edits are last-writer-wins at whole-ticket
-  granularity, which is fine for one demo user but not a real multi-user tracker. The board polls every 2s rather than
-  pushing updates.
+  "Reset demo" in either app deletes the runtime files. Saved standups work the same way: the seed history is never
+  modified, and new standups go to `data/runtime/standup_history.json`, so running the app leaves the repo clean.
+  Concurrent edits are last-writer-wins at whole-ticket granularity, which is fine for one demo user but not a real
+  multi-user tracker. The board polls every 2s rather than pushing updates.
 - Ticketboard is a local demo server (stdlib `http.server`, bound to 127.0.0.1, no auth). It isn't meant to be exposed on a network.
 - PRs and CI on the board come from the mock files and don't change when tickets move.
 - Regex injection detection is a heuristic tripwire. The real protection is least privilege + the approval gate.
@@ -243,7 +244,8 @@ python cli.py --trace ask "Explain APP-104 in plain English"
 python cli.py chat
 ```
 
-**VS Code:** open the folder, accept the Python extension recommendation, and choose the `.venv` interpreter. In
+**VS Code:** open the folder, accept the Python extension recommendation, and choose the `.venv` interpreter
+(`.vscode/settings.json` points at it by default). In
 Run and Debug (⇧⌘D), pick **Demo: Ticketboard + Copilot** and press F5 to start both apps. Breakpoints work in both,
 and tests appear in the Testing panel.
 
@@ -276,7 +278,7 @@ Explain APP-999
 ## 10. Test cases
 
 > Excerpts below were captured with `python scripts/run_test_cases.py` in **Gemini mode**
-> (`gemini-flash-lite-latest`) on 2026-12-02. Every route was chosen by the LLM (`via llm`) and every
+> (`gemini-flash-lite-latest`): (a) on 2026-12-07, (b)–(d) on 2026-12-02. Every route was chosen by the LLM (`via llm`) and every
 > `[BOARD_SCANNER]`/`[WRITER]` tool call was the model's own choice. Safeguard lines (`[SAFEGUARD] …`) and blocker
 > results come from Python, so they are identical in offline mode. The script runs on a temporary copy of `data/`,
 > so it never changes the demo board.
@@ -286,40 +288,62 @@ Explain APP-999
 **Input:** `Run my morning standup`
 **Expected:** The LLM router picks `standup`. The model calls the 5 gathering tools. Blocker Detector finds
 exactly the 4 planted blockers and flags the unkept APP-104 commitment. Writer drafts from summaries only, and the
-result is saved to `standup_history.json`.
-**Actual (excerpt):**
+result is saved to `data/runtime/standup_history.json`.
+**Actual (full transcript):**
 
 ```
 [SUPERVISOR] route: -> standup (via llm)
-[BOARD_SCANNER] tool_call: get_my_tickets({})          -> 7 tickets
+[BOARD_SCANNER] tool_call: get_my_tickets({})
 [SAFEGUARD] redacted: 1 secret(s) scrubbed from get_my_tickets result before it reached the model
-[BOARD_SCANNER] tool_call: get_recent_commits({})      -> 4 commits
-[BOARD_SCANNER] tool_call: get_pr_status({})           -> 3 pull_requests
-[BOARD_SCANNER] tool_call: get_ci_status({})           -> 2 runs
-[BOARD_SCANNER] tool_call: get_yesterday_standup({})   -> found=True date=2026-12-08
-[BLOCKER_DETECTOR] tool_call: get_dependencies({"ticket_id": "APP-105"}) -> unfinished ['APP-101']
+[BOARD_SCANNER] tool_result: get_my_tickets -> 7 tickets
+[BOARD_SCANNER] tool_call: get_recent_commits({})
+[BOARD_SCANNER] tool_result: get_recent_commits -> 4 commits
+[BOARD_SCANNER] tool_call: get_pr_status({})
+[BOARD_SCANNER] tool_result: get_pr_status -> 3 pull_requests
+[BOARD_SCANNER] tool_call: get_ci_status({})
+[BOARD_SCANNER] tool_result: get_ci_status -> 2 runs
+[BOARD_SCANNER] tool_call: get_yesterday_standup({})
+[BOARD_SCANNER] tool_result: get_yesterday_standup -> found=True date=2026-12-08
+[BLOCKER_DETECTOR] tool_call: get_dependencies({"ticket_id": "APP-103"})
+[BLOCKER_DETECTOR] tool_result: get_dependencies -> APP-103: 1 deps, unfinished none
+[BLOCKER_DETECTOR] tool_call: get_dependencies({"ticket_id": "APP-105"})
+[BLOCKER_DETECTOR] tool_result: get_dependencies -> APP-105: 1 deps, unfinished ['APP-101']
+[BLOCKER_DETECTOR] tool_call: get_dependencies({"ticket_id": "APP-112"})
+[BLOCKER_DETECTOR] tool_result: get_dependencies -> APP-112: 1 deps, unfinished ['APP-104']
 [BLOCKER_DETECTOR] blocker: [UNFINISHED_DEPENDENCY] APP-105 (Keep users logged in without asking for their password again) is waiting on APP-101 (Limit login attempts to stop password guessing), still in_progress with @priya
 [BLOCKER_DETECTOR] blocker: [PR_REVIEW_STALE] PR #42 (APP-103) has waited 48h for review from @jordan (SLA 24h)
-[BLOCKER_DETECTOR] blocker: [CI_FAILING] CI failing on PR #45 (APP-104): job integration-tests (redis.exceptions.ConnectionError: ...)
+[BLOCKER_DETECTOR] blocker: [CI_FAILING] CI failing on PR #45 (APP-104): job integration-tests (redis.exceptions.ConnectionError: Error 111 connecting to localhost:6379)
 [BLOCKER_DETECTOR] blocker: [TICKET_STALE] APP-106 (Switch the order history page to the new Orders API) has had no update for 5 days (status in_progress)
 [BLOCKER_DETECTOR] commitment: APP-104: expected finish, status in_progress → NOT kept
+[BLOCKER_DETECTOR] commitment: APP-115: expected finish, status done → kept
+[BLOCKER_DETECTOR] commitment: APP-107: expected start, status in_progress → kept
 [WRITER] context: writer receives 6 ticket summaries, 4 blockers, 3 commitment checks (3381 chars). No raw board, descriptions or comment threads
 [SUPERVISOR] persist: saved standup for 2026-12-09 to standup_history.json
 ```
 ```
+### Standup for Wednesday, Dec 9 2026 · @alex
+
+**Yesterday**
+- Shipped the cart badge fix in APP-115, merging PR #40.
+- Added Redis-backed cart store and wired session middleware in APP-104, opening PR #45.
+- Started webhook signature verification in APP-107.
+
 **Today**
-- Finish APP-104 (carried over) and fix the failing Redis CI job on PR #45.
-- Review PR #44 for APP-101 from @priya to help unblock APP-105.
+- Fix failing CI on PR #45 for APP-104 (carried over).
+- Review PR #44 for APP-101 requested by @priya, which unblocks APP-105.
 - Post a status update for stale ticket APP-106 on the Orders API.
-- Continue work on webhook signature verification in APP-107.
+- Continue working on webhook signature verification in APP-107.
 
 **Blockers**
 - 🚧 APP-105 is waiting on APP-101 with @priya; check ETA with @priya.
-- 🚧 PR #42 for APP-103 has waited 48h for review from @jordan; ping @jordan or ask lead to reassign.
-...
+- 🚧 PR #42 for APP-103 has waited 48h for review from @jordan; ping @jordan or ask the lead to reassign.
+- 🚧 CI is failing on PR #45 for APP-104 due to a Redis connection error; fix the failing job.
+- 🚧 APP-106 has been stale for 5 days; post a status update or flag what it is waiting on.
+
 **Checking yesterday's plan**
 - ⚠️ On 2026-12-08 you said: "Finish APP-104 Redis cart persistence and open a PR". APP-104 is now in_progress, so that's not done yet. Carry it over or say why.
 - ✅ On 2026-12-08 you said: "Ship the cart badge fix". APP-115 is now done.
+- ✅ On 2026-12-08 you said: "Start webhook signature verification". APP-107 is now in_progress.
 
 _Drafted via llm:gemini-flash-lite-latest. Blockers come from deterministic rules. Saved to standup_history.json._
 ```
@@ -393,7 +417,7 @@ in the final answer (even when the model tries to echo one), nor in `copilot.log
 
 ### Automated suite
 
-`pytest -q` → **27 passed**, offline, no API key needed. `tests/test_board_sync.py` starts a real Ticketboard server
+`pytest -q` → **32 passed**, offline, no API key needed. `tests/test_board_sync.py` starts a real Ticketboard server
 on a free port and checks that changes flow both ways (board edit → copilot blockers, approved copilot comment →
 board), and that the board API rejects unknown tickets, bad statuses and non-JSON posts. A scripted `FakeLLM` (in `tests/conftest.py`) exercises the
 LLM paths: tool-loop gap-fill, the tool-call budget (10), Writer verification (invented APP-999 and a fake
@@ -423,7 +447,7 @@ copilot/
   agents/                  supervisor.py · board_scanner.py · blocker_detector.py · writer.py · base.py · prompts.py
 data/                      board.json · git_log.json · prs.json · ci.json · standup_history.json · docs/*.md
 scripts/run_test_cases.py  prints the four test-case transcripts
-tests/                     27 offline tests
+tests/                     32 offline tests
 ```
 
 ## 12. Demo-day checklist
